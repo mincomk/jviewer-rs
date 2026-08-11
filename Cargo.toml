@@ -1,3 +1,7 @@
+[workspace]
+members = ["viewer"]
+resolver = "2"
+
 [package]
 name = "jviewer"
 version = "0.1.0"

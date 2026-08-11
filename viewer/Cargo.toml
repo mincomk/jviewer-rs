@@ -1,0 +1,14 @@
+[package]
+name = "jviewer-viewer"
+version = "0.1.0"
+edition = "2021"
+description = "A simple GUI KVM viewer for the AMI JViewer SOC video codec, built on the jviewer protocol crate."
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+jviewer = { path = ".." }
+minifb = "0.28"
+
+[[bin]]
+name = "jviewer-viewer"
+path = "src/main.rs"
