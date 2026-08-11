@@ -1,0 +1,17 @@
+[package]
+name = "jviewer"
+version = "0.1.0"
+edition = "2021"
+description = "Safe-Rust reimplementation of the AMI JViewer remote-KVM client wire protocol (IVTP framing, USB HID, IUSB virtual media, and the SOC video codec)."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/walruslab/jviewer"
+readme = "README.md"
+
+[dependencies]
+blowfish = "0.9"
+
+[dev-dependencies]
+
+[lib]
+name = "jviewer"
+path = "src/lib.rs"
