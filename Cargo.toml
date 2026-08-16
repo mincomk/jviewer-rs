@@ -13,7 +13,10 @@ readme = "README.md"
 
 [dependencies]
 blowfish = "0.9"
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+# OpenSSL-backed TLS for maximum compatibility with legacy BMC web servers
+# (many AMI/ASRock/Supermicro BMCs only offer TLS 1.0/1.1 or CBC/RSA ciphers,
+# which rustls refuses to negotiate). `vendored` makes the build self-contained.
+openssl = { version = "0.10", features = ["vendored"] }
 
 [dev-dependencies]
 
