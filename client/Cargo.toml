@@ -1,0 +1,14 @@
+[package]
+name = "jviewer-client"
+version = "0.1.0"
+edition = "2021"
+description = "A complete standalone KVM client for AMI JViewer BMCs: web login, single/multi-port connection, KVM session handshake, live SOC video, USB HID input, and optional CD-ROM virtual media."
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+jviewer = { path = ".." }
+minifb = "0.28"
+
+[[bin]]
+name = "jviewer-client"
+path = "src/main.rs"

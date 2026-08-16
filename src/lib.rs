@@ -23,12 +23,17 @@
 //! safe Rust. Numeric types are chosen so that signed‑byte and unsigned‑byte
 //! behaviour matches the Java bytecode exactly (see [`soc`] for details).
 
+pub mod connection;
 pub mod crypt;
 pub mod hid;
 pub mod iusb;
 pub mod ivtp;
 pub mod jtables;
+pub mod keycodes;
+pub mod session;
 pub mod soc;
+pub mod virtual_media;
+pub mod websession;
 
 /// The number of bytes in a full IVTP packet header.
 pub const IVTP_HDR_SIZE: usize = 8;

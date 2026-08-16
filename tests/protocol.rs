@@ -207,7 +207,7 @@ fn soc_decoder_vq_smoke() {
     // All pixels should be identical (uniform VQ colour); at least one byte set.
     let first = &out[..3];
     let all_uniform = out.chunks_exact(3).all(|pix| pix == first);
-    assert_eq!(all_uniform, true, "every pixel must be identical RGB");
+    assert!(all_uniform, "every pixel must be identical RGB");
     assert_ne!(out[0], 0, "VQ block should produce a non-black pixel");
 }
 
