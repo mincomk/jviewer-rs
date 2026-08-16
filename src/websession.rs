@@ -14,7 +14,7 @@
 //!
 //! Responses use the `'KEY' : value` format parsed by `URLProcessor.getValue`.
 
-use crate::connection::{self, Transport, DEFAULT_SEC_WEB_PORT};
+use crate::connection::{self, DEFAULT_SEC_WEB_PORT};
 use std::io::Read;
 
 /// A parsed web-session, holding everything the KVM client needs to connect.
@@ -41,53 +41,54 @@ pub struct WebSession {
     pub hd_port: u16,
 }
 
-/// A minimal HTTP/1.1 client over our trust-all TLS transport, sufficient for
-/// the `/rpc/*.asp` interface. Ports `URLProcessor.connect_url_lock`.
+/// A minimal HTTPS client for the `/rpc/*.asp` interface, porting
+/// `URLProcessor.connect_url_lock`. Each request opens a **fresh** TLS
+/// connection (like the Java `new URL(...).openConnection()` per call) and
+/// sends a **POST with an empty body** (Java's `setDoOutput(true)`), with all
+/// parameters in the URL query string and the session cookie in the `Cookie`
+/// header.
 struct WebClient {
     host: String,
     port: u16,
     cookie: Option<String>,
-    transport: Transport,
 }
 
 impl WebClient {
-    /// Open a trust-all TLS connection to the BMC web port.
-    fn connect(host: &str, port: u16, cookie: Option<String>) -> std::io::Result<Self> {
-        let transport = connection::connect_tls(host, port)?;
-        Ok(Self {
+    fn new(host: &str, port: u16, cookie: Option<String>) -> Self {
+        Self {
             host: host.to_string(),
             port,
             cookie,
-            transport,
-        })
+        }
     }
 
-    /// Perform an HTTPS GET to `path` (including any query string), returning
-    /// the HTTP 200 response body. No request body is written (the Java client
-    /// sends params in the query string).
+    /// Perform one HTTPS POST to `path` (including any query string), returning
+    /// the HTTP 200 response body. Mirrors `URLProcessor.connect_url_lock`:
+    /// `setDoOutput(true)` => POST with empty body; `setInstanceFollowRedirects(false)`.
     fn get(&mut self, path: &str) -> std::io::Result<String> {
         use std::io::Write;
+        let mut transport = connection::connect_tls(&self.host, self.port)?;
         let host_header = if self.port == DEFAULT_SEC_WEB_PORT {
             self.host.clone()
         } else {
             format!("{}:{}", self.host, self.port)
         };
         let mut req = format!(
-            "GET {} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n",
+            "POST {} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n",
             path, host_header
         );
         if let Some(c) = &self.cookie {
             req.push_str(&format!("Cookie: SessionCookie={}\r\n", c));
         }
-        req.push_str("\r\n");
-        self.transport.write_all(req.as_bytes())?;
-        self.transport.flush()?;
+        req.push_str("Content-Length: 0\r\n\r\n");
+        transport.write_all(req.as_bytes())?;
+        transport.flush()?;
 
         // Read the whole response.
         let mut buf = Vec::new();
         let mut tmp = [0u8; 2048];
         loop {
-            match self.transport.read(&mut tmp) {
+            match transport.read(&mut tmp) {
                 Ok(0) => break,
                 Ok(n) => buf.extend_from_slice(&tmp[..n]),
                 Err(_) => break,
@@ -146,7 +147,7 @@ pub fn login(
         urlencode(username),
         urlencode(password)
     );
-    let mut client = WebClient::connect(host, sec_web_port, None).map_err(|e| format!("connect: {e}"))?;
+    let mut client = WebClient::new(host, sec_web_port, None);
     let body = client.get(&create_url).map_err(|e| format!("create.asp: {e}"))?;
 
     // Check HAPI_STATUS.
